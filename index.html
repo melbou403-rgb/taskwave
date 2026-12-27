@@ -3,128 +3,236 @@
 <html lang="ar" dir="rtl">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>TaskWave - منصة المهام</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TaskWave - المهام اليومية</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
 *{box-sizing:border-box}
-body{margin:0;background:#f3f5fa;font-family:Arial,sans-serif;color:#172033}
-header{background:#142b50;color:white;padding:25px 18px;text-align:center}
-header h1{margin:0;font-size:30px}
-header p{color:#cbd8ed}
-.container{max-width:650px;margin:20px auto;padding:12px}
-.card{background:white;padding:20px;border-radius:15px;margin-bottom:15px;box-shadow:0 3px 12px #0000000c}
-.balance{background:#1768d5;color:white;text-align:center}
-.balance h2{font-size:32px;margin:10px}
-button{background:#1768d5;color:white;border:0;padding:12px 18px;border-radius:9px;font-size:15px;cursor:pointer}
+body{margin:0;background:#f3f6fb;font-family:Arial,sans-serif;color:#172033}
+header{background:#142b50;color:white;padding:22px;text-align:center}
+header h1{margin:0;color:#54e0b0}
+header p{margin-bottom:0}
+main{max-width:650px;margin:22px auto;padding:12px}
+.card{background:white;padding:20px;margin-bottom:16px;border-radius:14px;box-shadow:0 3px 12px #0000000c}
+h2{margin-top:0}
+input,textarea{width:100%;padding:13px;margin:7px 0 13px;border:1px solid #ccd4e0;border-radius:8px;font-size:15px}
+button{border:0;border-radius:8px;padding:12px 17px;background:#087c65;color:white;font-size:15px;cursor:pointer;margin:4px}
+button.secondary{background:#263e61}
 button:disabled{opacity:.5}
-.task{border:1px solid #e5eaf2;padding:15px;border-radius:12px;margin-top:12px}
-.task h3{margin-top:0}
-input{width:100%;padding:12px;margin:8px 0;border:1px solid #ddd;border-radius:8px}
-nav{display:flex;justify-content:space-around;gap:5px;flex-wrap:wrap}
-nav button{background:#263e60}
-.small{font-size:12px;color:#68758a;line-height:1.7}
+.task{border:1px solid #e2e8f0;padding:15px;border-radius:10px;margin:12px 0}
+.reward{color:#078466;font-weight:bold}
+#message{padding:10px;border-radius:8px;white-space:pre-wrap}
+.hidden{display:none}
+small{color:#64748b}
 </style>
 </head>
 <body>
-
 <header>
-<h1>🌊 TaskWave</h1>
-<p>منصة المهام اليومية</p>
-<nav>
-<button onclick="show('home')">الرئيسية</button>
-<button onclick="show('tasks')">المهام</button>
-<button onclick="show('account')">حسابي</button>
-</nav>
+<h1>TaskWave</h1>
+<p>أنجز المهام واكسب مكافآت مقابل عمل حقيقي</p>
 </header>
+<main>
+<div class="card" id="auth">
+<h2>حساب المستخدم</h2>
+<input id="name" placeholder="اسمك" autocomplete="name">
+<input id="email" type="email" placeholder="البريد الإلكتروني" autocomplete="email">
+<input id="password" type="password" placeholder="كلمة المرور" autocomplete="current-password">
+<button id="signup">إنشاء حساب</button>
+<button id="login" class="secondary">تسجيل الدخول</button>
+<p><small>أنشئ حسابًا أو سجّل الدخول لمشاهدة المهام.</small></p>
+</div>
 
-<div class="container">
+<div class="card hidden" id="account">
+<h2>مرحبًا بك في TaskWave</h2>
+<p id="userEmail"></p>
+<button id="logout" class="secondary">تسجيل الخروج</button>
+</div>
 
-<section id="home">
-<div class="card balance">
-<p>رصيدك التجريبي</p>
-<h2 id="balance">$0.00</h2>
-<p>حساب تجريبي - ليس رصيداً قابلاً للسحب</p>
-</div>
 <div class="card">
-<h3>مرحباً بك في TaskWave 👋</h3>
-<p>أنجز المهام المتاحة وتعرّف على مكافآتها قبل البدء.</p>
-<button onclick="show('tasks')">استعراض المهام</button>
+<h2>المهام المتاحة</h2>
+<p id="taskMessage">سجّل الدخول لعرض المهام.</p>
+<div id="tasks"></div>
 </div>
-<div class="card">
-<h3>كيف تعمل المنصة؟</h3>
-<p>1. اختر مهمة متاحة.</p>
-<p>2. نفّذ المطلوب منها.</p>
-<p>3. أرسل إثبات الإنجاز.</p>
-<p>4. تتم مراجعة المهمة قبل اعتماد المكافأة.</p>
-</div>
-</section>
 
-<section id="tasks" style="display:none">
 <div class="card">
-<h2>📋 المهام اليومية</h2>
-<div class="task">
-<h3>المهمة الأولى</h3>
-<p>شاهد المحتوى التعريفي وأجب عن سؤال بسيط.</p>
-<p>المكافأة التجريبية: $0.50</p>
-<button onclick="completeTask(0)">إنجاز المهمة</button>
+<h2>طلباتي</h2>
+<div id="submissions"><small>سجّل الدخول لعرض طلباتك.</small></div>
 </div>
-<div class="task">
-<h3>المهمة الثانية</h3>
-<p>اقرأ المعلومات التعريفية للمنصة.</p>
-<p>المكافأة التجريبية: $0.30</p>
-<button onclick="completeTask(1)">إنجاز المهمة</button>
-</div>
-</div>
-</section>
 
-<section id="account" style="display:none">
-<div class="card">
-<h2>👤 حسابي</h2>
-<label>الاسم</label>
-<input id="username" placeholder="أدخل اسمك">
-<label>البريد الإلكتروني</label>
-<input type="email" id="email" placeholder="أدخل بريدك">
-<button onclick="saveProfile()">حفظ البيانات</button>
-<p id="message"></p>
-</div>
-<div class="card">
-<h3>سجل المهام</h3>
-<p id="history">لم تنجز أي مهمة بعد.</p>
-</div>
-</section>
-
-<div class="card small">
-<strong>تنبيه مهم:</strong>
-هذه نسخة تجريبية للواجهة فقط. لا تستقبل إيداعات أو أموالاً حقيقية، ولا تنفذ عمليات سحب. المكافآت المعروضة تجريبية وليست أرباحاً مضمونة. أي نظام مالي حقيقي يحتاج إلى تمويل فعلي للمهام، وشروط واضحة، والتحقق القانوني والأمني.
-</div>
-</div>
+<div id="message" class="hidden"></div>
+</main>
 
 <script>
-let balance=0;
-let completed=[];
-function show(page){
-['home','tasks','account'].forEach(id=>{
-document.getElementById(id).style.display=id===page?'block':'none';
+const SUPABASE_URL = "https://tpnolfnpyqgyzimvjofl.supabase.co";
+const SUPABASE_KEY = "sb_publishable_2vTh5VGn5yD1lTKsfjBZbw_12bZ6oB3";
+
+const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+let currentUser = null;
+
+const $ = id => document.getElementById(id);
+
+function msg(text, error=false){
+  $("message").textContent = text;
+  $("message").style.color = error ? "#b42318" : "#087c65";
+  $("message").classList.remove("hidden");
+}
+
+function escapeHTML(value){
+  return String(value ?? "").replace(/[&<>"']/g, c => ({
+    "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+  }[c]));
+}
+
+async function refresh(){
+  const {data:{user}} = await db.auth.getUser();
+  currentUser = user;
+
+  $("auth").classList.toggle("hidden", !!user);
+  $("account").classList.toggle("hidden", !user);
+  $("userEmail").textContent = user ? user.email : "";
+
+  if(user){
+    await loadTasks();
+    await loadSubmissions();
+  }else{
+    $("tasks").innerHTML = "";
+    $("submissions").innerHTML = "<small>سجّل الدخول لعرض طلباتك.</small>";
+    $("taskMessage").textContent = "سجّل الدخول لعرض المهام.";
+  }
+}
+
+$("signup").onclick = async () => {
+  const name = $("name").value.trim();
+  const email = $("email").value.trim();
+  const password = $("password").value;
+
+  if(!name || !email || password.length < 6){
+    return msg("أدخل اسمك وبريدك وكلمة مرور من 6 أحرف على الأقل.",true);
+  }
+
+  const {data,error} = await db.auth.signUp({
+    email,password,
+    options:{data:{display_name:name}}
+  });
+
+  if(error) return msg(error.message,true);
+
+  if(data.session){
+    msg("تم إنشاء الحساب بنجاح!");
+    await refresh();
+  }else{
+    msg("تم إرسال طلب التسجيل. إذا طُلب تأكيد البريد، اتبع التعليمات.");
+  }
+};
+
+$("login").onclick = async () => {
+  const email = $("email").value.trim();
+  const password = $("password").value;
+  const {error} = await db.auth.signInWithPassword({email,password});
+  if(error) return msg(error.message,true);
+  msg("تم تسجيل الدخول بنجاح!");
+  await refresh();
+};
+
+$("logout").onclick = async () => {
+  const {error} = await db.auth.signOut();
+  if(error) return msg(error.message,true);
+  msg("تم تسجيل الخروج.");
+  await refresh();
+};
+
+async function loadTasks(){
+  $("taskMessage").textContent = "جاري تحميل المهام...";
+  const {data,error} = await db.from("tasks")
+    .select("id,title,description,reward_amount")
+    .eq("is_active",true)
+    .order("created_at",{ascending:false});
+
+  if(error){
+    $("taskMessage").textContent = "تعذر تحميل المهام: " + error.message;
+    return;
+  }
+
+  if(!data.length){
+    $("taskMessage").textContent = "لا توجد مهام منشورة حاليًا.";
+    $("tasks").innerHTML = "";
+    return;
+  }
+
+  $("taskMessage").textContent = "المهام المتاحة:";
+  $("tasks").innerHTML = data.map(t => `
+    <div class="task">
+      <h3>${escapeHTML(t.title)}</h3>
+      <p>${escapeHTML(t.description)}</p>
+      <p class="reward">المكافأة: ${escapeHTML(t.reward_amount)}$</p>
+      <textarea id="proof-${escapeHTML(t.id)}"
+        placeholder="اكتب إثبات إنجاز المهمة أو رابط الإثبات"></textarea>
+      <button onclick="submitTask('${escapeHTML(t.id)}')">
+        إرسال الإثبات
+      </button>
+    </div>
+  `).join("");
+}
+
+async function submitTask(taskId){
+  if(!currentUser) return msg("سجّل الدخول أولًا.",true);
+
+  const proof = $("proof-"+taskId).value.trim();
+  if(!proof) return msg("اكتب إثبات إنجاز المهمة أولًا.",true);
+
+  const {error} = await db.from("task_submissions").insert({
+    task_id:taskId,
+    user_id:currentUser.id,
+    proof_text:proof
+  });
+
+  if(error){
+    if(error.code === "23505"){
+      return msg("لقد أرسلت إثباتًا لهذه المهمة من قبل.",true);
+    }
+    return msg("لم يتم إرسال الإثبات: "+error.message,true);
+  }
+
+  msg("تم إرسال الإثبات بنجاح. طلبك الآن قيد المراجعة.");
+  $("proof-"+taskId).value = "";
+  await loadSubmissions();
+}
+
+async function loadSubmissions(){
+  const {data,error} = await db.from("task_submissions")
+    .select("id,proof_text,status,created_at,tasks(title)")
+    .order("created_at",{ascending:false});
+
+  if(error){
+    $("submissions").textContent = "تعذر تحميل الطلبات.";
+    return;
+  }
+
+  if(!data.length){
+    $("submissions").textContent = "لم ترسل أي طلب بعد.";
+    return;
+  }
+
+  const labels = {
+    pending:"قيد المراجعة",
+    approved:"تمت الموافقة",
+    rejected:"مرفوض"
+  };
+
+  $("submissions").innerHTML = data.map(s=>`
+    <div class="task">
+      <strong>${escapeHTML(s.tasks?.title || "مهمة")}</strong>
+      <p>${escapeHTML(labels[s.status] || s.status)}</p>
+      <small>${escapeHTML(s.proof_text)}</small>
+    </div>
+  `).join("");
+}
+
+db.auth.onAuthStateChange(() => {
+  setTimeout(refresh,0);
 });
-}
-function completeTask(id){
-if(completed.includes(id)){
-alert('لقد أنجزت هذه المهمة سابقاً');
-return;
-}
-const rewards=[0.50,0.30];
-completed.push(id);
-balance+=rewards[id];
-document.getElementById('balance').innerText='$'+balance.toFixed(2);
-document.getElementById('history').innerText=
-'المهام المنجزة: '+completed.length;
-alert('تم تسجيل إنجازك في النسخة التجريبية');
-}
-function saveProfile(){
-let name=document.getElementById('username').value.trim();
-if(!name){alert('أدخل اسمك');return;}
-document.getElementById('message').innerText='تم حفظ البيانات مؤقتاً في هذه الصفحة.';
-}
+
+refresh();
 </script>
 </body>
 </html>
